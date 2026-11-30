@@ -4,12 +4,14 @@ import EstudantesPagina from './components/EstudantesPagina.jsx'
 import InscricoesPagina from './components/InscricoesPagina.jsx'
 import QuestionarioPagina from './components/QuestionarioPagina.jsx'
 import PerfilPagina from './components/PerfilPagina.jsx'
+import GruposPagina from './components/GruposPagina.jsx'
 
 const SEPARADORES = [
   { id: 'estudantes', titulo: 'Estudantes' },
   { id: 'notas', titulo: 'Notas' },
   { id: 'questionario', titulo: 'Questionário' },
   { id: 'perfil', titulo: 'Perfil' },
+  { id: 'grupos', titulo: 'Grupos' },
 ]
 
 function App() {
@@ -46,6 +48,11 @@ function App() {
           aoSelecionar={(id) => setIdSelecionado(String(id))}
         />
       )
+    }
+
+    // A formação de grupos trabalha com vários estudantes: não precisa de um estudante selecionado
+    if (separador === 'grupos') {
+      return <GruposPagina estudantes={estudantes} />
     }
 
     if (!estudanteSelecionado) {

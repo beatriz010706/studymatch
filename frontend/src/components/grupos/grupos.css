@@ -1,0 +1,13 @@
+/* Estilos do separador "Grupos" (Sprint 3) */
+.sm-erro { background: #fde8e8; border: 1px solid #c0392b; color: #7b1f14; padding: 10px; margin: 12px 0; border-radius: 6px; }
+.sm-caixa { border: 1px solid #e4e7eb; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.sm-botoes { display: flex; gap: 8px; margin-bottom: 8px; }
+.sm-lista-estudantes { list-style: none; padding: 0; max-height: 240px; overflow-y: auto; }
+.sm-linha-peso { margin: 8px 0; }
+.sm-linha-peso input { display: block; width: 100%; max-width: 320px; }
+.sm-grelha-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.sm-cartao-grupo { border: 1px solid #c3cad3; border-radius: 8px; padding: 12px; }
+.sm-explicacao { font-style: italic; }
+.sm-indicadores { padding-left: 18px; }
+.sm-cartao-grupo th, .sm-cartao-grupo td { font-size: 14px; padding: 4px; }
+.sm-historico li { margin: 6px 0; }
