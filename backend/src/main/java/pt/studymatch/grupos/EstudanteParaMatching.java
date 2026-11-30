@@ -4,9 +4,9 @@ import java.util.Map;
 
 /**
  * Vista simplificada de um estudante para o algoritmo de grupos.
- * Constrói-se a partir do perfil do Sprint 2 (ver README: adaptar no serviço).
- * Se o estudante for cold start, a média e as competências vêm da estratégia híbrida
- * (questionário de auto-declaração + herança de contexto institucional).
+ * Constrói-se a partir do perfil do Sprint 2 no AdaptadorPerfisSprint2.
+ * Se o estudante estiver em cold start (pouco histórico académico), a média e as competências
+ * vêm sobretudo do questionário de auto-declaração (estratégia de cold start do Sprint 2).
  */
 public class EstudanteParaMatching {
 
