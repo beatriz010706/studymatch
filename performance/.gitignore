@@ -1,0 +1,2 @@
+# Relatórios HTML do JMeter: gerados de novo a partir dos .jtl com  jmeter -g <ficheiro.jtl> -o <pasta>
+resultados/*/relatorio_*/
