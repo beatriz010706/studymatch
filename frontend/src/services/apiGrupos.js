@@ -2,11 +2,21 @@
 // Tal como em api.js, os pedidos vão para /api e o Vite encaminha-os para o backend (porta 8080).
 
 async function pedir(url, opcoes) {
-  const resposta = await fetch(url, opcoes)
-  if (!resposta.ok) {
-    const corpo = await resposta.json().catch(() => ({}))
-    throw new Error(corpo.erro || corpo.mensagem || 'Pedido falhou (código ' + resposta.status + ')')
+  let resposta
+  try {
+    resposta = await fetch(url, opcoes)
+  } catch {
+    throw new Error('Não foi possível contactar o servidor. O backend está a correr?')
   }
+
+  if (!resposta.ok) {
+    // A API devolve os erros como { "erro": "mensagem" }
+    const corpo = await resposta.json().catch(() => ({}))
+    const erro = new Error(corpo.erro || corpo.mensagem || 'Pedido falhou (código ' + resposta.status + ')')
+    erro.estado = resposta.status // 400, 404, 422...
+    throw erro
+  }
+
   return resposta.json()
 }
 
