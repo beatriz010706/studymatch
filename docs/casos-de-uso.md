@@ -1,6 +1,8 @@
-# Modelo de Casos de Uso — StudyMatch (Sprint 1)
+# Modelo de Casos de Uso — StudyMatch
 
-Modelo inicial de casos de uso. Cobre as áreas obrigatórias do enunciado, o núcleo das decisões de equipa (cold start híbrido e matching por score ponderado) e **dois casos de uso extra** propostos pela equipa. Os casos de uso podem evoluir nos sprints seguintes.
+Modelo de casos de uso criado no Sprint 1 e **atualizado no Sprint 3** com a formação automática de grupos. Cobre as áreas obrigatórias do enunciado, as decisões da equipa (cold start híbrido e matching por score ponderado) e os casos de uso extra propostos pela equipa.
+
+**Alterações no Sprint 3:** o UC07 e o UC08 foram reescritos de acordo com o que foi implementado (contexto com estudantes elegíveis e pontuação de grupos em vez de compatibilidade entre pares). Foram acrescentados o UC11 (gerar grupos), o UC12 (consultar gerações) e o UC13 (configurar os pesos do matching, a extensão da equipa). A coluna "Estado" indica o que está implementado na versão 1.0.0.
 
 ## 1. Atores
 
@@ -12,18 +14,21 @@ Modelo inicial de casos de uso. Cobre as áreas obrigatórias do enunciado, o n�
 
 ## 2. Visão geral
 
-| Código | Caso de uso | Área do enunciado | Ator principal |
-|---|---|---|---|
-| UC01 | Registar estudante | Identidade académica | Docente |
-| UC02 | Consultar e atualizar estudantes | Identidade académica | Docente |
-| UC03 | Registar percurso académico | Trajetória académica | Docente |
-| UC04 | Definir competências e associá-las a UCs | Competências | Docente |
-| UC05 | Consultar perfil do estudante | Perfil do estudante | Estudante / Docente |
-| UC06 | Preencher perfil inicial (cold start) | Cold start | Estudante |
-| UC07 | Definir contexto de agrupamento | Contexto de agrupamento | Docente |
-| UC08 | Calcular compatibilidade entre estudantes | Núcleo do matching | Sistema |
-| UC09 | Consultar explicação do perfil *(extra)* | Valor acrescentado | Estudante / Docente |
-| UC10 | Importar estudantes e resultados por ficheiro CSV *(extra)* | Valor acrescentado | Docente |
+| Código | Caso de uso | Área do enunciado | Ator principal | Estado (v1.0.0) |
+|---|---|---|---|---|
+| UC01 | Registar estudante | Identidade académica | Docente | Implementado (Sprint 2) |
+| UC02 | Consultar e atualizar estudantes | Identidade académica | Docente | Implementado (Sprint 2) |
+| UC03 | Registar percurso académico | Trajetória académica | Docente | Implementado (Sprint 2) |
+| UC04 | Definir competências e associá-las a UCs | Competências | Docente | Parcial: competências e pesos definidos nos dados iniciais, só para consulta |
+| UC05 | Consultar perfil do estudante | Perfil do estudante | Estudante / Docente | Implementado (Sprint 2) |
+| UC06 | Preencher perfil inicial (cold start) | Cold start | Estudante | Implementado (Sprint 2), sem disponibilidade semanal |
+| UC07 | Definir contexto de formação de grupos | Contexto de agrupamento | Docente | Implementado (Sprint 3) |
+| UC08 | Avaliar a qualidade de um grupo | Núcleo do matching | Sistema | Implementado (Sprint 3) |
+| UC09 | Consultar explicação do perfil *(extra)* | Valor acrescentado | Estudante / Docente | Implementado (Sprint 2) |
+| UC10 | Importar estudantes e resultados por ficheiro CSV *(extra)* | Valor acrescentado | Docente | Não implementado (trabalho futuro) |
+| UC11 | Gerar grupos automaticamente | Formação de grupos | Docente | Implementado (Sprint 3) |
+| UC12 | Consultar gerações de grupos | Formação de grupos | Docente | Implementado (Sprint 3) |
+| UC13 | Configurar os pesos do matching *(extra)* | Valor acrescentado | Docente | Implementado (Sprint 3) |
 
 ---
 
@@ -175,48 +180,55 @@ Modelo inicial de casos de uso. Cobre as áreas obrigatórias do enunciado, o n�
 
 ---
 
-## UC07 — Definir contexto de agrupamento
+## UC07 — Definir contexto de formação de grupos
 
-**Objetivo:** descrever a situação em que um conjunto de grupos vai ser formado.
+**Objetivo:** descrever a situação em que um conjunto de grupos vai ser formado e quem pode entrar nos grupos.
 **Ator principal:** Docente.
 
 **Cenário principal**
-1. O docente escolhe a unidade curricular.
-2. Indica a atividade (ex.: projeto de Software Quality) e o tamanho alvo dos grupos.
-3. Define restrições opcionais (ex.: competências mínimas, sobreposição de disponibilidade).
-4. O sistema guarda o contexto de agrupamento.
+1. O docente abre o separador "Grupos".
+2. Dá um nome ao contexto (por exemplo, "Projeto de Qualidade de Software — Turma A").
+3. Escolhe os estudantes elegíveis.
+4. O sistema valida os dados.
+5. O sistema guarda o contexto com o nome, os estudantes elegíveis e a data de criação.
 
 **Fluxos alternativos / exceção**
-- 2a. Tamanho alvo inferior a 2: o sistema rejeita.
+- 4a. Nome vazio ou com mais de 120 caracteres: o sistema rejeita.
+- 4b. Nenhum estudante escolhido: o sistema rejeita.
+- 4c. Estudante repetido, com identificador inválido ou inexistente: o sistema rejeita e indica qual.
 
 **Regras de negócio**
-- Um contexto de agrupamento está sempre ligado a uma UC.
-- O tamanho alvo dos grupos é de, pelo menos, 2 elementos.
+- Um estudante só pode aparecer uma vez em cada contexto.
+- O contexto guarda a lista de estudantes elegíveis tal como estava no momento da criação.
+- O tamanho dos grupos é fixo: 4 ou 5 estudantes (substitui o "tamanho alvo" previsto no Sprint 1).
 
-**Conceitos de domínio:** ContextoAgrupamento, UnidadeCurricular, Grupo (futuro).
+**Conceitos de domínio:** ContextoGrupos, Estudante.
 
 ---
 
-## UC08 — Calcular compatibilidade entre estudantes
+## UC08 — Avaliar a qualidade de um grupo
 
-**Objetivo:** obter uma pontuação de compatibilidade entre estudantes, base da futura formação de grupos.
-**Ator principal:** Sistema (a pedido do docente).
+**Objetivo:** dar a cada grupo uma pontuação que mostra se é um bom grupo, usada para escolher entre distribuições possíveis.
+**Ator principal:** Sistema (durante o UC11).
+
+No Sprint 1 previa-se calcular a compatibilidade entre **pares** de estudantes. No Sprint 3 a equipa decidiu avaliar o **grupo inteiro**, porque o que interessa é a combinação de competências do grupo e não a afinidade entre dois estudantes.
 
 **Cenário principal**
-1. O docente pede a compatibilidade entre dois estudantes num contexto de agrupamento.
-2. O sistema obtém o perfil de cada estudante.
-3. Para cada atributo (competências, disponibilidade, ano curricular), calcula a contribuição ponderada.
-4. O sistema soma as contribuições e devolve a pontuação.
+1. O sistema obtém, para cada membro do grupo, a média normalizada, os níveis de competência e se está em cold start (a partir do perfil do UC05).
+2. Calcula a **cobertura**: a fração das competências em que pelo menos um membro tem nível igual ou superior ao limiar.
+3. Calcula o **equilíbrio**: quão próxima está a média do grupo da média de todos os estudantes do contexto.
+4. Calcula a **penalização** quando há mais de um estudante em cold start no grupo.
+5. Combina os três valores com os pesos configurados e devolve a pontuação.
 
 **Fluxos alternativos / exceção**
-- 2a. Estudante com perfil incompleto: os atributos sem dados contribuem com um valor neutro e a confiança do resultado desce.
+- 1a. Estudante sem notas: a média e as competências vêm da auto-declaração; sem auto-declaração, usa a média neutra 0,5.
 
 **Regras de negócio**
-- Score ponderado: soma de (peso do atributo × contribuição do atributo).
-- Os pesos são definidos pela equipa e ficam configuráveis.
-- A soma dos pesos é 1.
+- Pontuação = pesoCobertura × cobertura + pesoEquilibrio × equilíbrio − pesoColdStart × penalização.
+- Pesos padrão: 0,5, 0,3 e 0,2; limiar de competência: 0,6.
+- Um estudante está em cold start quando a maturidade do seu perfil é inferior a 0,2.
 
-**Conceitos de domínio:** PerfilAcademico, NivelCompetencia, ContextoAgrupamento.
+**Conceitos de domínio:** EstudanteParaMatching, PesosMatching, GrupoGerado.
 
 ---
 
@@ -264,3 +276,76 @@ Modelo inicial de casos de uso. Cobre as áreas obrigatórias do enunciado, o n�
 **Conceitos de domínio:** Estudante, Inscricao, UnidadeCurricular.
 
 **Justificação do valor:** introduzir manualmente centenas de estudantes e resultados é impraticável. A importação reflete a realidade da **gestão académica** (os dados já existem em sistemas institucionais) e torna o produto utilizável em contexto real.
+
+---
+
+## UC11 — Gerar grupos automaticamente
+
+**Objetivo:** distribuir todos os estudantes elegíveis de um contexto por grupos de 4 ou 5.
+**Ator principal:** Docente.
+
+**Cenário principal**
+1. O docente escolhe um contexto (UC07) e pede "Gerar grupos".
+2. O sistema obtém o perfil atual de cada estudante elegível (UC05), já com o cold start aplicado.
+3. O sistema calcula quantos grupos formar e o tamanho de cada um (por exemplo, 23 estudantes dão 5+5+5+4+4).
+4. Distribui os estudantes pelos grupos e melhora a distribuição por trocas, mantendo só as que aumentam a pontuação global (UC08).
+5. Guarda a geração (data, semente, pesos, grupos e membros).
+6. Apresenta os grupos com os indicadores e a explicação de cada um.
+
+**Fluxos alternativos / exceção**
+- 3a. Número de estudantes sem distribuição válida em grupos de 4 ou 5 (menos de 4, 6, 7 ou 11): o sistema recusa com uma mensagem clara e não guarda nada.
+- 1a. Contexto inexistente: o sistema indica que não existe.
+
+**Regras de negócio**
+- Cada estudante elegível fica em exatamente um grupo.
+- Os grupos têm 4 ou 5 estudantes.
+- Com a mesma semente, os mesmos dados e os mesmos pesos, o resultado é o mesmo (gerações reproduzíveis).
+- Gerar outra vez não apaga as gerações anteriores.
+
+**Conceitos de domínio:** ContextoGrupos, GeracaoGrupos, GrupoPersistido, MembroGrupo.
+
+---
+
+## UC12 — Consultar gerações de grupos
+
+**Objetivo:** voltar a ver grupos gerados anteriormente.
+**Ator principal:** Docente.
+
+**Cenário principal**
+1. O docente abre um contexto.
+2. O sistema mostra o histórico de gerações (data, número de grupos e pontuação global).
+3. O docente escolhe uma geração.
+4. O sistema mostra os grupos dessa geração, tal como foram guardados.
+
+**Fluxos alternativos / exceção**
+- 2a. Contexto sem gerações: a lista aparece vazia.
+- 3a. Geração inexistente: o sistema indica que não existe.
+
+**Regras de negócio**
+- Uma geração guardada não muda, mesmo que as notas dos estudantes mudem depois.
+
+**Conceitos de domínio:** GeracaoGrupos, GrupoPersistido.
+
+---
+
+## UC13 — Configurar os pesos do matching *(extra)*
+
+**Objetivo:** permitir ao docente decidir o que é mais importante num grupo, antes de gerar.
+**Ator principal:** Docente.
+
+**Cenário principal**
+1. Antes de gerar grupos (UC11), o docente ajusta os pesos: cobertura de competências, equilíbrio de médias, penalização de cold start e limiar de competência.
+2. O sistema usa esses pesos no cálculo da pontuação (UC08).
+3. A geração guarda os pesos usados, para se perceber mais tarde porque saiu aquele resultado.
+
+**Fluxos alternativos / exceção**
+- 1a. Peso negativo: o sistema rejeita.
+- 1b. O docente não altera nada: são usados os pesos padrão.
+
+**Regras de negócio**
+- Os pesos não podem ser negativos.
+- Cada geração guarda os pesos e a semente com que foi feita.
+
+**Conceitos de domínio:** PesosMatching, GeracaoGrupos.
+
+**Justificação do valor:** cada docente e cada disciplina têm prioridades diferentes. Num projeto técnico pode interessar cobrir todas as competências; numa disciplina introdutória, ter grupos equilibrados. Com pesos configuráveis e o histórico de gerações, o docente experimenta várias opções, compara-as e escolhe, e o resultado continua explicável.
