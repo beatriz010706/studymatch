@@ -25,3 +25,11 @@ export function criarContexto(nome, estudanteIds) {
 export function gerarGrupos(contextoId, pesos) {
   return pedir('/api/contextos-grupos/' + contextoId + '/geracoes', enviarJson('POST', { pesos: pesos }))
 }
+
+export function listarGeracoes(contextoId) {
+  return pedir('/api/contextos-grupos/' + contextoId + '/geracoes')
+}
+
+export function obterGeracao(idGeracao) {
+  return pedir('/api/geracoes/' + idGeracao)
+}
