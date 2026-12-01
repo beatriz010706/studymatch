@@ -23,9 +23,20 @@ export default function GruposPagina({ estudantes }) {
   const [geracaoAtual, setGeracaoAtual] = useState(null)
   const [historico, setHistorico] = useState([])
   const [mensagemErro, setMensagemErro] = useState('')
+  const [aCarregar, setACarregar] = useState(false)
 
   async function aoCriarContexto() {
     setMensagemErro('')
+    // Validações de conveniência: o backend volta sempre a validar
+    if (nomeContexto.trim() === '') {
+      setMensagemErro('Escreva um nome para o contexto.')
+      return
+    }
+    if (selecionados.length === 0) {
+      setMensagemErro('Escolha pelo menos um estudante.')
+      return
+    }
+    setACarregar(true)
     try {
       const criado = await criarContexto(nomeContexto, selecionados)
       setContexto(criado)
@@ -33,16 +44,28 @@ export default function GruposPagina({ estudantes }) {
       setHistorico(await listarGeracoes(criado.id))
     } catch (erro) {
       setMensagemErro(erro.message)
+    } finally {
+      setACarregar(false)
     }
   }
 
   async function aoGerar() {
     setMensagemErro('')
+    setACarregar(true)
     try {
       setGeracaoAtual(await gerarGrupos(contexto.id, pesos))
       setHistorico(await listarGeracoes(contexto.id))
     } catch (erro) {
-      setMensagemErro(erro.message)
+      // 422 = número de estudantes sem distribuição válida (6, 7, 11 ou menos de 4)
+      if (erro.estado === 422) {
+        setMensagemErro(
+          'Não é possível formar grupos de 4 ou 5 com este número de estudantes. ' + erro.message,
+        )
+      } else {
+        setMensagemErro(erro.message)
+      }
+    } finally {
+      setACarregar(false)
     }
   }
 
@@ -59,7 +82,11 @@ export default function GruposPagina({ estudantes }) {
     <div>
       <h2>Formação automática de grupos</h2>
 
-      {mensagemErro && <p className="erro">{mensagemErro}</p>}
+      {mensagemErro && (
+        <div className="sm-erro" role="alert">
+          {mensagemErro}
+        </div>
+      )}
 
       <h3>1. Criar contexto</h3>
       <label>
@@ -72,7 +99,7 @@ export default function GruposPagina({ estudantes }) {
         />
       </label>
       <SeletorEstudantes estudantes={estudantes} selecionados={selecionados} aoAlterar={setSelecionados} />
-      <button type="button" onClick={aoCriarContexto}>
+      <button type="button" disabled={aCarregar} onClick={aoCriarContexto}>
         Criar contexto
       </button>
       {contexto && (
@@ -85,7 +112,7 @@ export default function GruposPagina({ estudantes }) {
         <>
           <h3>2. Gerar grupos</h3>
           <ControloPesos pesos={pesos} aoAlterar={setPesos} />
-          <button type="button" onClick={aoGerar}>
+          <button type="button" disabled={aCarregar} onClick={aoGerar}>
             Gerar grupos
           </button>
         </>
