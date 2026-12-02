@@ -3,6 +3,7 @@ package pt.studymatch.grupos;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,7 +31,8 @@ class CalculadoraTamanhosGruposTest {
         int soma = 0;
         for (int tamanho : tamanhos) {
             soma = soma + tamanho;
-            assert tamanho == 4 || tamanho == 5;
+            // assertTrue do JUnit é sempre verificado (o 'assert' do Java depende da opção -ea da JVM)
+            assertTrue(tamanho == 4 || tamanho == 5, "Grupo com " + tamanho + " estudantes para " + numero);
         }
         assertEquals(numero, soma);
     }

@@ -31,6 +31,7 @@ import pt.studymatch.grupos.persistencia.ContextoGrupos;
 import pt.studymatch.grupos.persistencia.ContextoGruposRepositorio;
 import pt.studymatch.grupos.persistencia.GeracaoGrupos;
 import pt.studymatch.grupos.persistencia.GeracaoGruposRepositorio;
+import pt.studymatch.service.RecursoNaoEncontradoException;
 
 @ExtendWith(MockitoExtension.class)
 class ServicoGruposTest {

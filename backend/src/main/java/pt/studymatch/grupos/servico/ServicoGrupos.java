@@ -28,6 +28,7 @@ import pt.studymatch.grupos.persistencia.GeracaoGrupos;
 import pt.studymatch.grupos.persistencia.GeracaoGruposRepositorio;
 import pt.studymatch.grupos.persistencia.GrupoPersistido;
 import pt.studymatch.grupos.persistencia.MembroGrupo;
+import pt.studymatch.service.RecursoNaoEncontradoException;
 
 @Service
 public class ServicoGrupos {
