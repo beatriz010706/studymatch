@@ -14,8 +14,14 @@ import pt.studymatch.dto.CompetenciaPerfilResponse;
 import pt.studymatch.dto.PerfilResponse;
 import pt.studymatch.grupos.EstudanteParaMatching;
 import pt.studymatch.grupos.servico.PedidoInvalidoException;
+import pt.studymatch.model.AutoDeclaracao;
+import pt.studymatch.model.Competencia;
+import pt.studymatch.model.ContribuicaoUC;
 import pt.studymatch.model.Estudante;
 import pt.studymatch.model.Inscricao;
+import pt.studymatch.repository.AutoDeclaracaoRepository;
+import pt.studymatch.repository.CompetenciaRepository;
+import pt.studymatch.repository.ContribuicaoUCRepository;
 import pt.studymatch.repository.EstudanteRepository;
 import pt.studymatch.repository.InscricaoRepository;
 import pt.studymatch.service.PerfilService;
@@ -23,8 +29,12 @@ import pt.studymatch.service.PerfilService;
 /**
  * Liga o módulo de grupos ao código do Sprint 2.
  *
- * Para cada estudante usa o mesmo perfil que o endpoint GET /api/estudantes/{id}/perfil devolve,
- * por isso a estratégia de cold start do Sprint 2 (auto-declaração + notas) já vem aplicada.
+ * Para cada estudante calcula o mesmo perfil que GET /api/estudantes/{id}/perfil devolve
+ * (PerfilService.montarPerfil), por isso a estratégia de cold start do Sprint 2 já vem aplicada.
+ *
+ * Desempenho: os dados comuns a todos os estudantes (contribuições das UCs e competências)
+ * são lidos UMA vez por geração, e as inscrições de cada estudante são lidas uma só vez
+ * e usadas tanto para a média como para o perfil.
  *
  * Conversões para o algoritmo de grupos (tudo na escala 0 a 1):
  *  - média: média das notas lançadas / 20;
@@ -44,13 +54,22 @@ public class AdaptadorPerfisSprint2 implements PerfilEstudanteProvider {
 
     private final EstudanteRepository estudanteRepository;
     private final InscricaoRepository inscricaoRepository;
+    private final ContribuicaoUCRepository contribuicaoUCRepository;
+    private final CompetenciaRepository competenciaRepository;
+    private final AutoDeclaracaoRepository autoDeclaracaoRepository;
     private final PerfilService perfilService;
 
     public AdaptadorPerfisSprint2(EstudanteRepository estudanteRepository,
                                   InscricaoRepository inscricaoRepository,
+                                  ContribuicaoUCRepository contribuicaoUCRepository,
+                                  CompetenciaRepository competenciaRepository,
+                                  AutoDeclaracaoRepository autoDeclaracaoRepository,
                                   PerfilService perfilService) {
         this.estudanteRepository = estudanteRepository;
         this.inscricaoRepository = inscricaoRepository;
+        this.contribuicaoUCRepository = contribuicaoUCRepository;
+        this.competenciaRepository = competenciaRepository;
+        this.autoDeclaracaoRepository = autoDeclaracaoRepository;
         this.perfilService = perfilService;
     }
 
@@ -78,17 +97,30 @@ public class AdaptadorPerfisSprint2 implements PerfilEstudanteProvider {
             porId.put(estudante.getId(), estudante);
         }
 
+        // Dados iguais para todos os estudantes: lidos uma única vez
+        List<ContribuicaoUC> contribuicoes = contribuicaoUCRepository.findAll();
+        List<Competencia> competencias = competenciaRepository.findAllByOrderByIdAsc();
+
         List<EstudanteParaMatching> resultado = new ArrayList<>();
         for (Long id : ids) {
             Estudante estudante = porId.get(id);
             if (estudante == null) {
                 throw new PedidoInvalidoException("O estudante " + id + " já não existe.");
             }
-            List<Double> notas = notasLancadas(inscricaoRepository.findByEstudanteId(id));
-            PerfilResponse perfil = perfilService.obterPerfil(id);
-            resultado.add(converter(id, estudante.getNome(), notas, perfil));
+            List<Inscricao> inscricoes = inscricaoRepository.findByEstudanteId(id);
+            PerfilResponse perfil = perfilService.montarPerfil(id, inscricoes, contribuicoes, competencias,
+                    autoDeclaracoesDe(id));
+            resultado.add(converter(id, estudante.getNome(), notasLancadas(inscricoes), perfil));
         }
         return resultado;
+    }
+
+    private Map<String, Integer> autoDeclaracoesDe(Long estudanteId) {
+        Map<String, Integer> niveis = new HashMap<>();
+        for (AutoDeclaracao autoDeclaracao : autoDeclaracaoRepository.findByEstudanteId(estudanteId)) {
+            niveis.put(autoDeclaracao.getCompetencia().getCodigo(), autoDeclaracao.getNivel());
+        }
+        return niveis;
     }
 
     /**
