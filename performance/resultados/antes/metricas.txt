@@ -1,0 +1,12 @@
+== resultados\antes\baseline.jtl
+  Pedido                     Amostras  Média(ms)  Mediana(ms)   p95(ms)   Throughput(/s)   Erro(%)
+  GET consultar geracao            50        9.1          7.0        18             6.51      0.00
+  POST gerar grupos                50      161.0        123.5       341             5.73      0.00
+  TOTAL                           100       85.0         80.0       193            11.44      0.00
+
+== resultados\antes\carga.jtl
+  Pedido                     Amostras  Média(ms)  Mediana(ms)   p95(ms)   Throughput(/s)   Erro(%)
+  GET consultar geracao           500       93.7         68.0       271            22.37      0.00
+  POST gerar grupos               500      441.1        389.0       991            22.01      0.00
+  TOTAL                          1000      267.4        203.5       678            44.02      0.00
+
