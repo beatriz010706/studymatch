@@ -1,6 +1,6 @@
-# Arquitetura Inicial — StudyMatch
+# Arquitetura — StudyMatch
 
-Proposta de arquitetura para o Sprint 1. Vai evoluir à medida que surgirem novos requisitos.
+Arquitetura proposta no Sprint 1 e **atualizada no Sprint 3** com o módulo de formação de grupos (secção 7). As secções 1 a 6 continuam válidas.
 
 ## 1. Diagrama
 
@@ -35,7 +35,8 @@ As dependências apontam sempre para dentro: o frontend depende da API, os contr
 
 - API **REST** com mensagens em **JSON**, sob o prefixo `/api`.
 - Em desenvolvimento, o servidor do frontend (Vite) reencaminha os pedidos `/api` para o backend (`localhost:8080`), evitando problemas de CORS.
-- Códigos HTTP usados: `200` (sucesso), `201` (criado), `400` (pedido inválido), `409` (conflito), `404` (não encontrado).
+- Códigos HTTP usados: `200` (sucesso), `201` (criado), `400` (pedido inválido), `404` (não encontrado), `409` (conflito) e, desde o Sprint 3, `422` (número de estudantes sem distribuição válida em grupos de 4 ou 5).
+- Os erros têm sempre o formato `{ "erro": "mensagem" }`, produzido num único sítio (`ApiExceptionHandler`), e nunca incluem detalhes internos.
 
 ## 4. Persistência
 
@@ -55,3 +56,43 @@ As dependências apontam sempre para dentro: o frontend depende da API, os contr
 - A lógica de perfil e de matching fica isolada em serviços, para poder trocar fórmulas, pesos ou estratégias sem alterar a API nem a persistência.
 - As competências e os seus pesos são dados, não código, para serem configuráveis.
 - A estrutura de pacotes por camada facilita acrescentar funcionalidades (ex.: formação de grupos) sem reestruturar o projeto.
+
+## 7. Sprint 3: módulo de formação de grupos
+
+### 7.1 Diagrama
+
+```mermaid
+flowchart LR
+    FE["Frontend React<br/>separador Grupos"] -- "/api/contextos-grupos<br/>/api/geracoes" --> CG
+
+    subgraph G["pt.studymatch.grupos"]
+        CG["web<br/>ControladorGrupos"] --> SG["servico<br/>ServicoGrupos"]
+        SG --> GG["núcleo<br/>GeradorGrupos<br/>CalculadoraTamanhosGrupos<br/>PesosMatching"]
+        SG --> PP["perfis<br/>PerfilEstudanteProvider"]
+        SG --> RP["persistencia<br/>repositórios JPA"]
+    end
+
+    AD["AdaptadorPerfisSprint2"] -. implementa .-> PP
+    AD --> PS["PerfilService<br/>(Sprint 2)"]
+    RP --> DB[("PostgreSQL / H2")]
+    PS --> DB
+```
+
+### 7.2 Responsabilidades
+
+| Pacote | Responsabilidade |
+|---|---|
+| `grupos` (núcleo) | Algoritmo de matching **sem Spring nem base de dados**: tamanhos dos grupos, pontuação e distribuição. Testado com testes unitários simples. |
+| `grupos.perfis` | Interface `PerfilEstudanteProvider` e o `AdaptadorPerfisSprint2`, que converte o perfil do Sprint 2 (notas e cold start) para o formato do algoritmo. |
+| `grupos.servico` | Regras do caso de uso: validar o contexto, gerar, guardar e consultar gerações. |
+| `grupos.persistencia` | Entidades `ContextoGrupos`, `GeracaoGrupos` e `GrupoPersistido` (com os membros guardados como `MembroGrupo` embutido) e os repositórios. |
+| `grupos.web` | Endpoints REST. |
+| `grupos.api` | Objetos de pedido e de resposta (DTOs). |
+
+### 7.3 Decisões
+
+- **O algoritmo não conhece a base de dados nem o perfil do Sprint 2.** Recebe uma lista de `EstudanteParaMatching`. Assim pode ser testado isoladamente e pode mudar sem mexer na persistência (secção 6).
+- **Ligação ao Sprint 2 através de uma interface** (`PerfilEstudanteProvider`, com o adaptador como implementação). O perfil usado na formação de grupos é o mesmo que o estudante vê no ecrã, com a mesma estratégia de cold start.
+- **Cada geração é guardada com a semente e os pesos usados.** Permite consultar e reproduzir gerações antigas, e explicar porque saiu aquele resultado.
+- **Os membros de cada grupo são guardados como cópia** (nome, média, competências, cold start). Uma geração antiga não muda quando as notas mudam.
+- **Segurança:** um filtro (`CabecalhosSegurancaFiltro`) acrescenta cabeçalhos de segurança a todas as respostas, depois da análise com o OWASP ZAP.
