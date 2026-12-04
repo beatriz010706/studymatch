@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { atualizarEstudante, criarEstudante } from '../services/api.js'
+import Avatar from './comum/Avatar.jsx'
 
 const FORMULARIO_VAZIO = {
   numeroAluno: '',
@@ -56,37 +57,46 @@ function EstudantesPagina({ estudantes, aoAlterar, aoSelecionar }) {
 
   return (
     <div>
-      <h2>{idEmEdicao === null ? 'Novo estudante' : 'Editar estudante'}</h2>
-      <form onSubmit={aoSubmeter}>
-        <input name="numeroAluno" placeholder="Número de aluno" value={formulario.numeroAluno} onChange={aoAlterarCampo} />
-        <input name="nome" placeholder="Nome" value={formulario.nome} onChange={aoAlterarCampo} />
-        <input name="curso" placeholder="Curso" value={formulario.curso} onChange={aoAlterarCampo} />
-        <input
-          name="anoCurricular"
-          type="number"
-          min="1"
-          max="5"
-          value={formulario.anoCurricular}
-          onChange={aoAlterarCampo}
-        />
-        <button type="submit">{idEmEdicao === null ? 'Registar' : 'Guardar alterações'}</button>
-        {idEmEdicao !== null && (
-          <button type="button" className="secundario" onClick={cancelarEdicao}>
-            Cancelar
-          </button>
-        )}
-      </form>
-      {erro && <p className="erro">{erro}</p>}
+      <div className="painel">
+        <h2>{idEmEdicao === null ? 'Novo estudante' : 'Editar estudante'}</h2>
+        <form onSubmit={aoSubmeter}>
+          <input
+            name="numeroAluno"
+            placeholder="Número de aluno"
+            value={formulario.numeroAluno}
+            onChange={aoAlterarCampo}
+          />
+          <input name="nome" placeholder="Nome" value={formulario.nome} onChange={aoAlterarCampo} />
+          <input name="curso" placeholder="Curso" value={formulario.curso} onChange={aoAlterarCampo} />
+          <input
+            name="anoCurricular"
+            type="number"
+            min="1"
+            max="5"
+            value={formulario.anoCurricular}
+            onChange={aoAlterarCampo}
+          />
+          <button type="submit">{idEmEdicao === null ? 'Registar' : 'Guardar alterações'}</button>
+          {idEmEdicao !== null && (
+            <button type="button" className="secundario" onClick={cancelarEdicao}>
+              Cancelar
+            </button>
+          )}
+        </form>
+        {erro && <p className="erro">{erro}</p>}
+      </div>
 
-      <h2>Estudantes</h2>
+      <h2>
+        Estudantes <span className="etiqueta">{estudantes.length}</span>
+      </h2>
       {estudantes.length === 0 ? (
-        <p>Ainda não há estudantes registados.</p>
+        <p className="aviso">Ainda não há estudantes registados.</p>
       ) : (
         <table>
           <thead>
             <tr>
+              <th>Estudante</th>
               <th>Nº aluno</th>
-              <th>Nome</th>
               <th>Curso</th>
               <th>Ano</th>
               <th></th>
@@ -95,10 +105,17 @@ function EstudantesPagina({ estudantes, aoAlterar, aoSelecionar }) {
           <tbody>
             {estudantes.map((estudante) => (
               <tr key={estudante.id}>
-                <td>{estudante.numeroAluno}</td>
-                <td>{estudante.nome}</td>
+                <td>
+                  <div className="pessoa">
+                    <Avatar nome={estudante.nome} />
+                    <strong>{estudante.nome}</strong>
+                  </div>
+                </td>
+                <td className="numero">{estudante.numeroAluno}</td>
                 <td>{estudante.curso}</td>
-                <td>{estudante.anoCurricular}</td>
+                <td>
+                  <span className="etiqueta">{estudante.anoCurricular}.º ano</span>
+                </td>
                 <td className="acoes">
                   <button className="secundario" onClick={() => aoSelecionar(estudante.id)}>
                     Selecionar
