@@ -34,16 +34,16 @@ O ZAP encontrou **5 tipos de alerta**: nenhum de risco alto, 2 de risco médio, 
 
 ## 3. Análise de um alerta relevante
 
-> Escolher um alerta do relatório. O exemplo abaixo é o mais provável numa API Spring Boot sem configuração de segurança. **Só usar este texto se o alerta aparecer de facto no relatório**; se for outro, adaptar.
+Alerta escolhido: o único que aparece na API, que é a parte da aplicação que guarda e devolve os dados dos estudantes.
 
 | Pergunta | Resposta |
 |---|---|
-| **Alerta e risco** | *X-Content-Type-Options Header Missing* (risco baixo) |
+| **Alerta e risco** | *X-Content-Type-Options Header Missing* — risco baixo, confiança média (CWE-693, WASC 15, regra passiva 10021). |
 | **O que significa** | A resposta não diz ao browser para respeitar o tipo de conteúdo declarado. Sem o cabeçalho `X-Content-Type-Options: nosniff`, um browser pode tentar "adivinhar" o tipo e tratar uma resposta como HTML ou script. |
-| **Componente afetado** | Todas as respostas da API (`/api/**`), ou seja, a configuração do servidor Spring Boot e não um endpoint em particular. |
-| **É um problema real?** | Sim, embora de risco baixo. A API devolve dados de estudantes escritos pelos utilizadores (por exemplo, nomes). Se um browser interpretasse uma dessas respostas como HTML, um nome com `<script>` podia ser executado. |
-| **Ação corretiva** | Criado o filtro `CabecalhosSegurancaFiltro`, que acrescenta a todas as respostas `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store` e `Referrer-Policy: no-referrer`. |
-| **Verificação** | 1) Teste JUnit `CabecalhosSegurancaFiltroTest`. 2) Pasta "Segurança — cabeçalhos" da coleção Postman: falhava antes da correção e passa depois. 3) Nova análise com o ZAP, em que o alerta deixou de aparecer (print em `seguranca/`). |
+| **Componente afetado** | Todas as respostas da API (`/api/**`). O ZAP detetou-o em `GET /api/estudantes`, mas o problema está na configuração do servidor Spring Boot e não num endpoint em particular. |
+| **É um problema real?** | Sim, embora de risco baixo. A API devolve dados escritos pelos utilizadores, como nomes de estudantes. No teste manual S1 (`TESTES_MANUAIS.md`) confirmou-se que um nome com `<script>` é guardado tal e qual; se um browser interpretasse essa resposta como HTML, o script podia ser executado. |
+| **Ação corretiva (prevista)** | Criar um filtro, `CabecalhosSegurancaFiltro`, que acrescente a todas as respostas da API `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store` e `Referrer-Policy: no-referrer`. Assim fica também resolvida, na API, a falta de CSP e de proteção contra *clickjacking*. |
+| **Verificação** | A preencher depois da correção (PR 2 da S3-14): teste JUnit do filtro, pasta "Segurança — cabeçalhos" da coleção Postman (hoje falha nos 4 testes) e nova análise com o ZAP. |
 
 ## 4. Alertas que não são problema (falsos positivos ou sem impacto)
 
