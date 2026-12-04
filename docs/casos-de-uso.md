@@ -339,12 +339,13 @@ No Sprint 1 previa-se calcular a compatibilidade entre **pares** de estudantes. 
 3. A geração guarda os pesos usados, para se perceber mais tarde porque saiu aquele resultado.
 
 **Fluxos alternativos / exceção**
-- 1a. Peso negativo: o sistema rejeita.
+- 1a. Peso negativo, ou todos os pesos a 0: o sistema rejeita.
 - 1b. O docente não altera nada: são usados os pesos padrão.
 
 **Regras de negócio**
-- Os pesos não podem ser negativos.
-- Cada geração guarda os pesos e a semente com que foi feita.
+- Os pesos não podem ser negativos, e pelo menos um tem de ser maior do que 0.
+- Os três pesos são relativos: o sistema normaliza-os para somarem 1, mantendo a proporção escolhida (por exemplo, 1 / 1 / 1 passa a 1/3 cada). Assim a pontuação de um grupo fica sempre entre 0 e 1.
+- Cada geração guarda os pesos (já normalizados) e a semente com que foi feita.
 
 **Conceitos de domínio:** PesosMatching, GeracaoGrupos.
 

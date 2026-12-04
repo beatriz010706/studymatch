@@ -1,6 +1,12 @@
 package pt.studymatch.grupos;
 
-/** Pesos configuráveis do score ponderado (extensão da equipa: critérios configuráveis). */
+/**
+ * Pesos configuráveis do score ponderado (extensão da equipa: critérios configuráveis).
+ *
+ * Os três pesos (cobertura, equilíbrio e cold start) são normalizados para somarem 1,
+ * mantendo a proporção escolhida pelo utilizador. Por exemplo, 1 / 1 / 1 passa a 1/3 / 1/3 / 1/3.
+ * Assim a pontuação de um grupo fica sempre entre 0 e 1, sejam quais forem os valores escolhidos no ecrã.
+ */
 public class PesosMatching {
 
     private final double pesoCobertura;        // competências diferentes cobertas pelo grupo
@@ -12,9 +18,13 @@ public class PesosMatching {
         if (pesoCobertura < 0 || pesoEquilibrio < 0 || pesoColdStart < 0) {
             throw new IllegalArgumentException("Os pesos não podem ser negativos.");
         }
-        this.pesoCobertura = pesoCobertura;
-        this.pesoEquilibrio = pesoEquilibrio;
-        this.pesoColdStart = pesoColdStart;
+        double soma = pesoCobertura + pesoEquilibrio + pesoColdStart;
+        if (soma == 0) {
+            throw new IllegalArgumentException("Pelo menos um dos pesos tem de ser maior do que 0.");
+        }
+        this.pesoCobertura = pesoCobertura / soma;
+        this.pesoEquilibrio = pesoEquilibrio / soma;
+        this.pesoColdStart = pesoColdStart / soma;
         this.limiarCompetencia = limiarCompetencia;
     }
 
