@@ -47,16 +47,15 @@ Alerta escolhido: o único que aparece na API, que é a parte da aplicação que
 
 ## 4. Alertas que não são problema (falsos positivos ou sem impacto)
 
-> Exemplos possíveis, a confirmar no relatório:
-> - Alertas sobre o servidor de desenvolvimento do Vite (`localhost:5173`), por exemplo cabeçalhos em falta no HTML: o servidor de desenvolvimento não é usado em produção.
-> - *Information Disclosure - Suspicious Comments* em ficheiros JavaScript de bibliotecas: os comentários são da biblioteca e não revelam nada da aplicação.
-
 | Alerta | Porque não é um problema real |
 |---|---|
-| | |
+| Content Security Policy (CSP) Header Not Set e Missing Anti-clickjacking Header, no frontend (`localhost:5173`) | Aparecem nas respostas do servidor de desenvolvimento do Vite (`npm run dev`), que só serve para programar e não é usado em produção. Em produção, os ficheiros do frontend seriam servidos com os cabeçalhos definidos nesse servidor. Na API, estes cabeçalhos passam a ser enviados com a correção. |
+| X-Content-Type-Options Header Missing, nos ficheiros do frontend | Mesmo motivo: são ficheiros servidos pelo servidor de desenvolvimento do Vite (`favicon.svg`, `src/main.jsx`, etc.). |
+| Information Disclosure - Suspicious Comments | Aparece em `/@vite/client`, um ficheiro da própria biblioteca Vite. O ZAP assinalou a palavra "FROM" num comentário sobre *plugins*; não é código da equipa e não revela nada sobre a aplicação nem sobre a base de dados. |
+| Modern Web Application | É apenas informativo: o ZAP deteta que o frontend é uma aplicação de página única (React) e sugere usar o *spider* AJAX. Não indica nenhuma vulnerabilidade. |
 
 ---
 
 ## 5. Conclusão
 
-> Escrever 3 ou 4 frases: o que o ZAP encontrou, o que foi corrigido e como se verificou, e o que ficou por fazer (autenticação) e porquê.
+A análise com o ZAP não encontrou alertas de risco alto. Na API apareceu apenas a falta do cabeçalho `X-Content-Type-Options`, que é um problema real, ainda que de risco baixo, porque a API devolve texto escrito pelos utilizadores. A correção fica para o PR 2 da S3-14: um filtro que acrescenta os cabeçalhos de segurança a todas as respostas, verificado com um teste JUnit, com a coleção Postman e com uma nova análise do ZAP. Os restantes alertas vêm do servidor de desenvolvimento do Vite ou são apenas informativos. Fica por resolver a falta de autenticação, que não fazia parte deste sprint e está registada como limitação conhecida nas Release Notes.
