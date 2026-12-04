@@ -26,28 +26,36 @@ export default function SeletorEstudantes({ estudantes, selecionados, aoAlterar 
 
   return (
     <div className="sm-caixa">
-      <h3>Estudantes elegíveis ({selecionados.length} selecionados)</h3>
-      <div className="sm-botoes">
-        <button type="button" onClick={selecionarTodos}>
-          Selecionar todos
-        </button>
-        <button type="button" onClick={limpar}>
-          Limpar
-        </button>
+      <div className="sm-caixa-topo">
+        <h3>
+          Estudantes elegíveis <span className="sm-contador">{selecionados.length}</span>
+        </h3>
+        <div className="sm-botoes">
+          <button type="button" onClick={selecionarTodos}>
+            Selecionar todos
+          </button>
+          <button type="button" onClick={limpar}>
+            Limpar
+          </button>
+        </div>
       </div>
       <ul className="sm-lista-estudantes">
         {estudantes.map(function (estudante) {
+          const escolhido = selecionados.includes(estudante.id)
           return (
             <li key={estudante.id}>
-              <label>
+              <label className={escolhido ? 'escolhido' : ''}>
                 <input
                   type="checkbox"
-                  checked={selecionados.includes(estudante.id)}
+                  checked={escolhido}
                   onChange={function () {
                     alternar(estudante.id)
                   }}
-                />{' '}
-                {estudante.numeroAluno} - {estudante.nome}
+                />
+                <span>
+                  {estudante.nome}
+                  <small>{estudante.numeroAluno}</small>
+                </span>
               </label>
             </li>
           )
