@@ -5,13 +5,15 @@ import InscricoesPagina from './components/InscricoesPagina.jsx'
 import QuestionarioPagina from './components/QuestionarioPagina.jsx'
 import PerfilPagina from './components/PerfilPagina.jsx'
 import GruposPagina from './components/GruposPagina.jsx'
+import Avatar from './components/comum/Avatar.jsx'
+import Icone from './components/comum/Icone.jsx'
 
 const SEPARADORES = [
-  { id: 'estudantes', titulo: 'Estudantes' },
-  { id: 'notas', titulo: 'Notas' },
-  { id: 'questionario', titulo: 'Questionário' },
-  { id: 'perfil', titulo: 'Perfil' },
-  { id: 'grupos', titulo: 'Grupos' },
+  { id: 'estudantes', titulo: 'Estudantes', descricao: 'Registar, editar e escolher estudantes' },
+  { id: 'notas', titulo: 'Notas', descricao: 'Inscrições e notas do estudante selecionado' },
+  { id: 'questionario', titulo: 'Questionário', descricao: 'Auto-declaração de competências (cold start)' },
+  { id: 'perfil', titulo: 'Perfil', descricao: 'Nível e confiança por competência, com explicação' },
+  { id: 'grupos', titulo: 'Grupos', descricao: 'Formação automática de grupos de 4 ou 5 estudantes' },
 ]
 
 function App() {
@@ -56,16 +58,19 @@ function App() {
     }
 
     if (!estudanteSelecionado) {
-      return <p className="aviso">Escolha um estudante na lista acima para continuar.</p>
+      return (
+        <div className="vazio">
+          <Icone nome="perfil" tamanho={40} />
+          <p>Escolha um estudante na barra de cima para continuar.</p>
+        </div>
+      )
     }
 
     if (separador === 'notas') {
       return <InscricoesPagina estudante={estudanteSelecionado} />
     }
     if (separador === 'questionario') {
-      return (
-        <QuestionarioPagina estudante={estudanteSelecionado} aoGuardar={() => setSeparador('perfil')} />
-      )
+      return <QuestionarioPagina estudante={estudanteSelecionado} aoGuardar={() => setSeparador('perfil')} />
     }
     if (separador === 'perfil') {
       return <PerfilPagina estudante={estudanteSelecionado} />
@@ -73,45 +78,65 @@ function App() {
     return null
   }
 
+  const separadorAtual = SEPARADORES.find((item) => item.id === separador)
+
   return (
-    <main>
-      <header>
-        <h1>StudyMatch</h1>
-        {estado ? (
-          <span className="ok">Backend ligado | {estado.totalEstudantes} estudantes</span>
-        ) : (
-          <span className="erro">Backend indisponível</span>
-        )}
+    <div className="aplicacao">
+      <header className="barra-topo">
+        <div className="barra-interior">
+          <div className="marca">
+            <div className="logotipo">SM</div>
+            <strong>StudyMatch</strong>
+          </div>
+
+          <nav>
+            {SEPARADORES.map((item) => (
+              <button
+                key={item.id}
+                className={item.id === separador ? 'ativo' : ''}
+                onClick={() => setSeparador(item.id)}
+              >
+                <Icone nome={item.id} tamanho={16} />
+                {item.titulo}
+              </button>
+            ))}
+          </nav>
+
+          <div className="seletor">
+            {estudanteSelecionado && <Avatar nome={estudanteSelecionado.nome} tamanho={30} />}
+            <select
+              id="estudante"
+              aria-label="Estudante selecionado"
+              value={idSelecionado}
+              onChange={(evento) => setIdSelecionado(evento.target.value)}
+            >
+              <option value="">-- escolher estudante --</option>
+              {estudantes.map((estudante) => (
+                <option key={estudante.id} value={estudante.id}>
+                  {estudante.numeroAluno} - {estudante.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </header>
 
-      <div className="seletor">
-        <label htmlFor="estudante">Estudante:</label>
-        <select id="estudante" value={idSelecionado} onChange={(evento) => setIdSelecionado(evento.target.value)}>
-          <option value="">-- escolher --</option>
-          {estudantes.map((estudante) => (
-            <option key={estudante.id} value={estudante.id}>
-              {estudante.numeroAluno} - {estudante.nome}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <nav>
-        {SEPARADORES.map((item) => (
-          <button
-            key={item.id}
-            className={item.id === separador ? 'ativo' : ''}
-            onClick={() => setSeparador(item.id)}
-          >
-            {item.titulo}
-          </button>
-        ))}
-      </nav>
-
-      {erro && <p className="erro">{erro}</p>}
-
-      <section>{renderizarSeparador()}</section>
-    </main>
+      <main>
+        <div className="titulo-pagina">
+          <div>
+            <h1>{separadorAtual.titulo}</h1>
+            <p>{separadorAtual.descricao}</p>
+          </div>
+          {estado ? (
+            <span className="estado ligado">Backend ligado · {estado.totalEstudantes} estudantes</span>
+          ) : (
+            <span className="estado desligado">Backend indisponível</span>
+          )}
+        </div>
+        {erro && <p className="erro">{erro}</p>}
+        <section>{renderizarSeparador()}</section>
+      </main>
+    </div>
   )
 }
 
