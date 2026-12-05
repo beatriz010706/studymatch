@@ -80,15 +80,15 @@ export default function GruposPagina({ estudantes }) {
 
   return (
     <div>
-      <h2>Formação automática de grupos</h2>
-
       {mensagemErro && (
         <div className="sm-erro" role="alert">
           {mensagemErro}
         </div>
       )}
 
-      <h3>1. Criar contexto</h3>
+      <h3 className="sm-passo" data-numero="1">
+        Criar contexto
+      </h3>
       <label>
         Nome do contexto:{' '}
         <input
@@ -110,7 +110,9 @@ export default function GruposPagina({ estudantes }) {
 
       {contexto && (
         <>
-          <h3>2. Gerar grupos</h3>
+          <h3 className="sm-passo" data-numero="2">
+            Gerar grupos
+          </h3>
           <ControloPesos pesos={pesos} aoAlterar={setPesos} />
           <button type="button" disabled={aCarregar} onClick={aoGerar}>
             Gerar grupos

@@ -1,44 +1,56 @@
+import Avatar from '../comum/Avatar.jsx'
+
+const CORES_GRUPO = ['#2f5bd3', '#0f766e', '#7c3aed', '#c2410c', '#be185d', '#0369a1', '#4d7c0f', '#b45309']
+
 function percentagem(valor) {
   return Math.round(valor * 100) + '%'
 }
 
-// Mostra UM grupo: membros, dados do perfil e a explicação.
+// Mostra UM grupo: pontuação, indicadores, explicação e membros.
 // Nota de segurança: o React escapa o texto automaticamente. Não usar dangerouslySetInnerHTML.
 export default function CartaoGrupo({ grupo }) {
+  const cor = CORES_GRUPO[(grupo.numero - 1) % CORES_GRUPO.length]
+
   return (
-    <div className="sm-cartao-grupo">
-      <h3>
-        Grupo {grupo.numero} ({grupo.membros.length} estudantes)
-      </h3>
-      <p className="sm-explicacao">{grupo.explicacao}</p>
+    <div className="sm-cartao-grupo" style={{ '--cor-grupo': cor }}>
+      <div className="sm-cartao-topo">
+        <span className="sm-numero-grupo">Grupo {grupo.numero}</span>
+        <span className="sm-pontuacao" title="Pontuação do grupo (0 a 1)">
+          {grupo.pontuacao.toFixed(2)}
+        </span>
+      </div>
+
       <ul className="sm-indicadores">
-        <li>Pontuação: {grupo.pontuacao.toFixed(3)}</li>
-        <li>Média do grupo: {grupo.mediaDoGrupo.toFixed(2)}</li>
-        <li>Cobertura de competências: {percentagem(grupo.cobertura)}</li>
-        <li>Estudantes cold start: {grupo.numeroColdStart}</li>
+        <li>
+          Cobertura
+          <strong>{percentagem(grupo.cobertura)}</strong>
+        </li>
+        <li>
+          Média
+          <strong>{grupo.mediaDoGrupo.toFixed(2)}</strong>
+        </li>
+        <li>
+          Cold start
+          <strong>{grupo.numeroColdStart}</strong>
+        </li>
       </ul>
-      <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Média</th>
-            <th>Competências</th>
-            <th>Cold start</th>
-          </tr>
-        </thead>
-        <tbody>
-          {grupo.membros.map(function (membro) {
-            return (
-              <tr key={membro.id}>
-                <td>{membro.nome}</td>
-                <td>{membro.media.toFixed(2)}</td>
-                <td>{membro.competencias}</td>
-                <td>{membro.coldStart ? 'Sim' : 'Não'}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+
+      <p className="sm-explicacao">{grupo.explicacao}</p>
+
+      <ul className="sm-membros">
+        {grupo.membros.map(function (membro) {
+          return (
+            <li key={membro.id}>
+              <Avatar nome={membro.nome} tamanho={26} />
+              <div>
+                <strong>{membro.nome}</strong>
+                <small>média {membro.media.toFixed(2)}</small>
+              </div>
+              {membro.coldStart && <span className="sm-cold-start">cold start</span>}
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
