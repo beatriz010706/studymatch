@@ -19,6 +19,7 @@ Análise feita a 4 de dezembro de 2026 com o ZAP 2.17.1, antes de qualquer corre
    - quando terminou, repetiu-se com `http://localhost:5173`.
 5. No fim: **Relatório → Generate Report**, modelo *Traditional HTML Report*, com os dois sites, guardado como `seguranca/zap-relatorio-antes.html`. A pasta `seguranca/2026-12-04-ZAP-Report-localhost/` tem os estilos e o logótipo usados pelo relatório.
 6. Prints: `zap-alertas-antes.png` (lista de alertas) e `zap-alertas-antes-api.png` (detalhe do alerta na API).
+7. Depois da correção (5 de dezembro de 2026), repetiu-se a análise à API numa sessão nova do ZAP, com as mesmas opções. O relatório ficou em `seguranca/zap-relatorio-depois.html`, com os prints `zap-spider-depois.png`, `zap-alertas-depois.png` e `postman-depois.png`.
 
 ## 2. Resumo dos alertas
 
@@ -42,8 +43,8 @@ Alerta escolhido: o único que aparece na API, que é a parte da aplicação que
 | **O que significa** | A resposta não diz ao browser para respeitar o tipo de conteúdo declarado. Sem o cabeçalho `X-Content-Type-Options: nosniff`, um browser pode tentar "adivinhar" o tipo e tratar uma resposta como HTML ou script. |
 | **Componente afetado** | Todas as respostas da API (`/api/**`). O ZAP detetou-o em `GET /api/estudantes`, mas o problema está na configuração do servidor Spring Boot e não num endpoint em particular. |
 | **É um problema real?** | Sim, embora de risco baixo. A API devolve dados escritos pelos utilizadores, como nomes de estudantes. No teste manual S1 (`TESTES_MANUAIS.md`) confirmou-se que um nome com `<script>` é guardado tal e qual; se um browser interpretasse essa resposta como HTML, o script podia ser executado. |
-| **Ação corretiva (prevista)** | Criar um filtro, `CabecalhosSegurancaFiltro`, que acrescente a todas as respostas da API `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store` e `Referrer-Policy: no-referrer`. Assim fica também resolvida, na API, a falta de CSP e de proteção contra *clickjacking*. |
-| **Verificação** | A preencher depois da correção (PR 2 da S3-14): teste JUnit do filtro, pasta "Segurança — cabeçalhos" da coleção Postman (hoje falha nos 4 testes) e nova análise com o ZAP. |
+| **Ação corretiva** | Criado o filtro `CabecalhosSegurancaFiltro`, que acrescenta a todas as respostas da API `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store` e `Referrer-Policy: no-referrer`. Assim fica também resolvida, na API, a falta de CSP e de proteção contra *clickjacking*. |
+| **Verificação** | 1) Teste JUnit `CabecalhosSegurancaFiltroTest`: `mvnw clean verify` com 152 testes e 0 falhas. 2) Coleção Postman: antes falhavam os 4 testes da pasta "Segurança — cabeçalhos"; depois passam os 84 (`postman-depois.png`). 3) Nova análise com o ZAP à API: o *spider* percorreu os 3 endereços de `localhost:8080` e a análise terminou com 0 alertas (`zap-spider-depois.png`, `zap-alertas-depois.png` e `zap-relatorio-depois.html`). |
 
 ## 4. Alertas que não são problema (falsos positivos ou sem impacto)
 
@@ -58,4 +59,4 @@ Alerta escolhido: o único que aparece na API, que é a parte da aplicação que
 
 ## 5. Conclusão
 
-A análise com o ZAP não encontrou alertas de risco alto. Na API apareceu apenas a falta do cabeçalho `X-Content-Type-Options`, que é um problema real, ainda que de risco baixo, porque a API devolve texto escrito pelos utilizadores. A correção fica para o PR 2 da S3-14: um filtro que acrescenta os cabeçalhos de segurança a todas as respostas, verificado com um teste JUnit, com a coleção Postman e com uma nova análise do ZAP. Os restantes alertas vêm do servidor de desenvolvimento do Vite ou são apenas informativos. Fica por resolver a falta de autenticação, que não fazia parte deste sprint e está registada como limitação conhecida nas Release Notes.
+A análise com o ZAP não encontrou alertas de risco alto. Na API apareceu apenas a falta do cabeçalho `X-Content-Type-Options`, que é um problema real, ainda que de risco baixo, porque a API devolve texto escrito pelos utilizadores. A correção foi um filtro que acrescenta os cabeçalhos de segurança a todas as respostas da API. Depois dela, o teste JUnit passa, a coleção Postman passa nos 84 testes e uma nova análise do ZAP à API terminou sem nenhum alerta. Os restantes alertas vêm do servidor de desenvolvimento do Vite ou são apenas informativos. Fica por resolver a falta de autenticação, que não fazia parte deste sprint e está registada como limitação conhecida nas Release Notes.
