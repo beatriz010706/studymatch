@@ -88,17 +88,43 @@ Duração: a baseline levou 9 s e o teste de carga 23 s.
 
 Depois de medida a baseline, a geração de grupos foi otimizada (PR da Bia, *R2*). Antes, o cálculo dos perfis lia as contribuições das UCs e as competências uma vez **por estudante**; depois, passou a ler esses dados **uma vez por geração**.
 
-Para medir o efeito, repetir exatamente o mesmo teste depois do merge, com o backend reiniciado:
+Para medir o efeito, o mesmo teste foi repetido a 05/12/2026, depois do merge da S3-07 PR2 (#105), na mesma máquina, com o backend reiniciado e os mesmos parâmetros:
 
 ```
 .\criar_contexto.ps1
-.\executar_jmeter.ps1 -ContextoId <id> -Nome "depois_R2" -JMeter "C:\apache-jmeter-5.6.3\bin\jmeter.bat"
+.\executar_jmeter.ps1 -ContextoId 1 -Nome "depois_R2" -JMeter "C:\apache-jmeter-5.6.3\bin\jmeter.bat"
 ```
 
-| POST gerar grupos (teste de carga) | Antes da R2 | Depois da R2 |
-|---|---|---|
-| Tempo médio (ms) | | |
-| p95 (ms) | | |
-| Throughput (pedidos/s) | | |
+Resultados completos em `resultados/depois_R2/metricas.txt`. (Nos ficheiros `.jtl` desta medição as horas aparecem com data de 04/12, porque o relógio da máquina estava atrasado um dia; a medição foi feita a 05/12.) Também não houve erros (0 % em 1100 pedidos).
 
-> Interpretação: se a diferença for pequena, é um resultado válido e deve ser explicado. Com 23 estudantes, o algoritmo de trocas pode pesar mais do que as leituras à base de dados. O ganho cresce com o número de estudantes.
+| POST gerar grupos (teste de carga) | Antes da R2 | Depois da R2 | Variação |
+|---|---|---|---|
+| Tempo médio (ms) | 441,1 | 182,7 | −59 % |
+| Mediana (ms) | 389,0 | 166,0 | −57 % |
+| p95 (ms) | 991 | 321 | −68 % |
+| Throughput (pedidos/s) | 22,01 | 38,93 | +77 % |
+| Taxa de erro (%) | 0,00 | 0,00 | sem alteração |
+
+| POST gerar grupos (baseline, 1 utilizador) | Antes da R2 | Depois da R2 | Variação |
+|---|---|---|---|
+| Tempo médio (ms) | 161,0 | 76,3 | −53 % |
+| Mediana (ms) | 123,5 | 59,5 | −52 % |
+| p95 (ms) | 341 | 174 | −49 % |
+| Throughput (pedidos/s) | 5,73 | 11,47 | +100 % |
+
+| GET consultar geração (teste de carga) | Antes da R2 | Depois da R2 | Variação |
+|---|---|---|---|
+| Tempo médio (ms) | 93,7 | 10,1 | −89 % |
+| p95 (ms) | 271 | 33 | −88 % |
+| Throughput (pedidos/s) | 22,37 | 39,48 | +76 % |
+
+Duração do teste de carga: 23 s antes e 13 s depois.
+
+![Relatório JMeter depois da R2 — baseline (Statistics)](prints/jmeter_depois_baseline.png)
+![Relatório JMeter depois da R2 — carga (Statistics)](prints/jmeter_depois_carga.png)
+
+**Interpretação.** A melhoria teve um efeito grande, maior do que esperávamos com apenas 23 estudantes. Mesmo com um só utilizador, gerar grupos passou de 161 para 76 ms (cerca de metade), o que mostra que a maior parte do tempo do POST não era o algoritmo de trocas, mas sim as leituras repetidas à base de dados: antes, para cada um dos 23 estudantes, eram feitas 6 consultas (confirmar que o estudante existe, ler as inscrições duas vezes, ler as auto-declarações e ler as tabelas inteiras das contribuições das UCs e das competências), ou seja, cerca de 138 consultas por geração; agora as contribuições e as competências são lidas uma única vez e cada estudante só precisa de 2 consultas (inscrições e auto-declarações), cerca de 48 por geração.
+
+Com 20 utilizadores o ganho é ainda maior (média −59 %, p95 −68 %) e o throughput subiu 77 %, porque cada POST ocupa a base de dados e o CPU durante menos tempo e a fila de pedidos à espera diminui. O efeito vê-se também no GET, que não foi alterado: o tempo médio desceu de 94 para 10 ms, porque deixou de ficar à espera atrás de POST pesados. O p95 do POST com carga (321 ms) ficou até abaixo do p95 da baseline antes da melhoria (341 ms).
+
+**Limitações da comparação.** As duas medições foram feitas em dias diferentes, na mesma máquina e com os mesmos dados, e cada uma foi corrida uma vez. Entre as duas entraram também a S3-07 PR1 (tratamento de erros) e a S3-25 (normalização dos pesos), mas nenhuma delas mexe nas leituras à base de dados nem no ciclo de trocas, por isso a diferença deve-se sobretudo à R2. O ganho deve crescer com o número de estudantes, porque o número de leituras evitadas aumenta com cada estudante do contexto.
