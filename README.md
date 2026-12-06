@@ -40,7 +40,7 @@ Dois problemas centrais guiam o desenho do sistema:
 | Asserções Postman | 84 |
 | Cobertura de linhas / ramos (JaCoCo) | 81,4 % / 80,8 % |
 | Código duplicado / problemas de manutenibilidade (SonarQube) | 0,0 % / 0 (Quality Gate: *Passed*) |
-| Geração de grupos em carga (JMeter, 20 utilizadores) | tempo médio 441 ms → 96 ms depois da melhoria de desempenho |
+| Geração de grupos em carga (JMeter, 20 utilizadores) | tempo médio 441 ms → 183 ms e p95 991 ms → 321 ms depois da melhoria de desempenho |
 
 Detalhes e interpretação no [registo de qualidade e melhorias](docs/qualidade/REGISTO_QUALIDADE.md).
 
